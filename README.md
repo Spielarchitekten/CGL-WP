@@ -10,8 +10,8 @@ this visitor may play. This plugin does that part for you:
 - **Callback** at `/wp-json/cgl/v1/callback` answers `{"ok": true}` only for a request ID
   this site issued less than 2 minutes ago, for the same player, with your page ID. Each
   request ID works once, so a snippet copied to another site starts nothing.
-- **Settings → ChatGameLab** holds the page ID, embed token, loader script, height and
-  play mode.
+- **Settings → ChatGameLab** holds the page ID, embed token, loader script, height,
+  play mode and custom CSS for the game.
 
 Players are anonymous: the player ID is a random value kept in a cookie (`cgl_wp_player`),
 never a WordPress user ID, name or email.
@@ -50,7 +50,11 @@ try to start the game. The refused start is logged with the request, including `
 ### Checking the callback
 
 This should answer `HTTP 200` with `{"ok":false}`. A `301`/`302` or a `404` means the
-registered address is wrong.
+registered address is wrong. Opening the address in a browser works too and shows the same
+answer.
+
+ChatGameLab asks with a POST and a JSON body. The callback also answers GET and HEAD,
+checking a GET's query parameters the same way, so a reachability check never gets a 404.
 
 ```bash
 curl -i -X POST https://example.org/wp-json/cgl/v1/callback -H 'Content-Type: application/json' -d '{"pageId":"x","playerId":"x","requestId":"x"}'
@@ -76,8 +80,39 @@ Each setting can be overridden per page:
 
 Several games on one page each get their own shortcode and share one loader script.
 
-To style the game, put a `<style data-cgl>` block on the page. The loader hands it to the
-game. ChatGameLab's embedding guide lists the parts and CSS variables you can style.
+## Styling
+
+The game plays in a frame, so your theme's CSS (and a page builder's, such as Oxygen's)
+does not reach it. Three ways do:
+
+- **Settings → ChatGameLab → Custom CSS** styles every game on the site. The shortcode
+  prints it once per page as a `<style data-cgl>` block, and ChatGameLab's loader hands
+  it into each game. Write only CSS rules, without a `<style>` tag; `<` is removed.
+
+  Above the field, the **style editor** sets colours, font and corners for every part of
+  the game, with a schematic preview at three frame sizes and of the start screens, and
+  a dark preset. It writes its CSS into Custom CSS between two `style editor` marker
+  comments and rewrites only that block, so rules written outside it stay. The preview
+  shows the whole field, hand-written rules included.
+- **A `<style data-cgl>` block** anywhere on one page, such as in a page builder's code
+  block, adds to it for that page.
+- **The `css` attribute** loads an `https` stylesheet into the game:
+  `[cgl_game css="https://example.org/cgl-game.css"]`.
+
+```css
+:root {
+  --cgl-accent: #b4235a;
+  --cgl-font: system-ui, sans-serif;
+  --cgl-radius: 1rem;
+  --cgl-bg: #fff8f2;
+}
+[data-part="send"] { background: var(--cgl-accent); color: #fff; }
+```
+
+Style against the `--cgl-*` variables and `[data-part="…"]` names in
+[ChatGameLab's embedding guide](https://github.com/flocko-motion/chatgamelab/blob/v2/development/docs/embedding.md#5-styling);
+other selectors may change. Fonts and images load only from your own site, ChatGameLab
+or `data:` addresses, not from Google Fonts or another CDN.
 
 ## Deciding who may play
 

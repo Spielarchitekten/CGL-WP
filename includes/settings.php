@@ -1,9 +1,12 @@
 <?php
 /**
- * Settings → ChatGameLab: page ID, embed token, loader script, height, play mode.
+ * Settings → ChatGameLab: page ID, embed token, loader script, height, play
+ * mode, and the game's style (the style editor and custom CSS).
  */
 
 defined('ABSPATH') || exit;
+
+require_once __DIR__ . '/style-editor.php';
 
 add_action('admin_init', function () {
     register_setting('cgl_wp', CGL_WP_OPTION, array(
@@ -60,6 +63,14 @@ function cgl_wp_sanitize_settings($input): array {
 
     $mode = (string) ($input['mode'] ?? '');
     $clean['mode'] = in_array($mode, array('live', 'rounds'), true) ? $mode : '';
+
+    $css = (string) ($input['custom_css'] ?? '');
+    $clean['custom_css'] = cgl_wp_clean_css($css);
+    if (str_contains($css, '<')) {
+        $error('css', esc_html__('The CSS may not contain "<"; it was removed. Put only CSS rules here, without a <style> tag.', 'cgl-wp'));
+    }
+
+    $clean['style'] = cgl_wp_sanitize_style($input['style'] ?? '');
 
     return $clean;
 }
@@ -136,6 +147,23 @@ function cgl_wp_settings_page() {
                     </td>
                 </tr>
             </table>
+
+            <h2><?php esc_html_e('Style', 'cgl-wp'); ?></h2>
+            <p><?php esc_html_e('The game plays in a frame, so your theme’s CSS does not reach it. Pick colours here: the editor writes the CSS into Custom CSS below, which styles every game on the site. Untouched values keep the game’s own look.', 'cgl-wp'); ?></p>
+            <?php cgl_wp_style_editor_markup($s); ?>
+
+            <h3><label for="cgl_css"><?php esc_html_e('Custom CSS', 'cgl-wp'); ?></label></h3>
+            <textarea id="cgl_css" class="large-text code" rows="14" spellcheck="false"
+                      name="<?php echo esc_attr($name); ?>[custom_css]"
+                      placeholder=":root { --cgl-accent: #b4235a; }&#10;[data-part=&quot;send&quot;] { color: #fff; }"><?php echo esc_textarea($s['custom_css']); ?></textarea>
+            <p class="description"><?php printf(
+                /* translators: %1$s: the editor's marker comment, %2$s: --cgl-* variables, %3$s: [data-part] selector, %4$s: link to the ChatGameLab embedding guide */
+                esc_html__('The editor rewrites only the block between its %1$s comments; write your own rules outside it. Use the %2$s variables and %3$s selectors from %4$s. No <style> tag.', 'cgl-wp'),
+                '<code>style editor</code>',
+                '<code>--cgl-*</code>',
+                '<code>[data-part="…"]</code>',
+                '<a href="https://github.com/flocko-motion/chatgamelab/blob/v2/development/docs/embedding.md#5-styling" target="_blank" rel="noopener">' . esc_html__('ChatGameLab’s embedding guide', 'cgl-wp') . '</a>'
+            ); ?></p>
             <?php submit_button(); ?>
         </form>
 

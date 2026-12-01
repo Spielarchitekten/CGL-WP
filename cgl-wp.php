@@ -25,12 +25,19 @@ const CGL_WP_REQUEST_TTL = 2 * MINUTE_IN_SECONDS;
 function cgl_wp_settings(): array {
     $saved = get_option(CGL_WP_OPTION, array());
     return array_merge(array(
-        'page_id' => '',
-        'token'   => '',
-        'src'     => '',
-        'height'  => '32rem',
-        'mode'    => '',
+        'page_id'    => '',
+        'token'      => '',
+        'src'        => '',
+        'height'     => '32rem',
+        'mode'       => '',
+        'custom_css' => '',
+        'style'      => '',
     ), is_array($saved) ? $saved : array());
+}
+
+/** CSS for inside a <style> element: without "<" it cannot close the element or open another. */
+function cgl_wp_clean_css(string $css): string {
+    return trim(str_replace(array('<', "\r\n", "\r"), array('', "\n", "\n"), $css));
 }
 
 /** The address to register in ChatGameLab as the page's callback address. */

@@ -82,9 +82,14 @@ function cgl_wp_shortcode($atts): string {
     }
     $html .= sprintf(' style="height: %s"></div>', esc_attr($atts['height']));
 
-    // One loader per page, even with several games.
+    // One loader and one style block per page, even with several games. The
+    // loader hands every <style data-cgl> block on the page into each game.
     static $loader_printed = false;
     if (!$loader_printed) {
+        $css = cgl_wp_clean_css((string) $settings['custom_css']);
+        if ($css !== '') {
+            $html = "<style data-cgl>\n" . $css . "\n</style>" . $html;
+        }
         $html .= sprintf('<script src="%s" async></script>', esc_url($atts['src'], array('https')));
         $loader_printed = true;
     }
